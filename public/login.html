@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Login | Secure Console</title>
+  <link rel="stylesheet" href="/style_v2.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="brand">
+        <div class="logo">A</div>
+        <div>
+          <div class="h1">Admin Console</div>
+          <div class="small">Secure Administrative Interface</div>
+        </div>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" name="username" placeholder="Enter your username" value="admin" required>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" placeholder="Enter your password" required>
+        </div>
+        <button type="submit">Sign In</button>
+      </form>
+
+      <div class="footer">
+        Default credentials: <span style="color: #a5b4fc; font-weight: 500;">admin / admin</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('loginForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      console.log('Submitting login form...');
+      const username = document.getElementById('username').value;
+      const password = document.getElementById('password').value;
+      const btn = this.querySelector('button');
+      const originalText = btn.innerText;
+
+      btn.innerText = 'Authenticating...';
+      btn.disabled = true;
+
+      try {
+        const response = await fetch('/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+
+        const data = await response.json();
+        console.log('Server response:', data);
+
+        if (data.success) {
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'success',
+              title: 'Access Granted',
+              text: data.message,
+              background: '#1e1b4b',
+              color: '#fff',
+              timer: 1500,
+              showConfirmButton: false
+            }).then(() => {
+              window.location.href = data.redirect;
+            });
+          } else {
+            alert('Success: ' + data.message);
+            window.location.href = data.redirect;
+          }
+        } else {
+          if (typeof Swal !== 'undefined') {
+            Swal.fire({
+              icon: 'error',
+              title: 'Access Denied',
+              text: data.message,
+              background: '#1e1b4b',
+              color: '#fff'
+            });
+          } else {
+            alert('Error: ' + data.message);
+          }
+          btn.innerText = originalText;
+          btn.disabled = false;
+        }
+      } catch (err) {
+        console.error('Login Error:', err);
+        alert('Network Error: ' + err.message);
+        btn.innerText = originalText;
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+
+</html>

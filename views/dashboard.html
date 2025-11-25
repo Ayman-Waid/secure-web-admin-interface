@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Dashboard | Secure Console</title>
+  <link rel="stylesheet" href="/style_v2.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+
+<body>
+  <div class="dashboard-container">
+    <div class="card" style="width: 100%; max-width: none; text-align: left;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div class="logo" style="margin: 0; width: 48px; height: 48px; font-size: 20px;">A</div>
+          <div>
+            <div class="h1" style="margin: 0; font-size: 1.5rem;">Admin Dashboard</div>
+            <div class="small">System Status: <span id="systemStatus" class="badge badge-secure">Secure</span></div>
+          </div>
+        </div>
+        <a href="/logout" style="text-decoration: none;">
+          <button style="width: auto; padding: 10px 20px; background: linear-gradient(135deg, #ef4444, #b91c1c);">Sign
+            Out</button>
+        </a>
+      </div>
+
+      <div class="grid">
+        <!-- Session Info Panel -->
+        <div class="panel">
+          <h2>Session Intelligence</h2>
+          <div class="data-row">
+            <span class="data-label">Session ID (Masked)</span>
+            <span class="data-value" id="sessionId">Loading...</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">User Role</span>
+            <span class="data-value">Administrator</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">Expires In</span>
+            <span class="data-value" id="sessionExpiry">Loading...</span>
+          </div>
+          <div style="margin-top: 1.5rem;">
+            <button onclick="regenerateSession()" style="font-size: 0.9rem; padding: 10px;">Regenerate Session
+              ID</button>
+          </div>
+        </div>
+
+        <!-- Security Controls Panel -->
+        <div class="panel">
+          <h2>Security Controls</h2>
+          <div class="data-row">
+            <span class="data-label">Transport Layer</span>
+            <span class="data-value" id="protocol">Checking...</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">Cookie: HttpOnly</span>
+            <span class="data-value" id="cookieHttpOnly">Checking...</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">Cookie: Secure</span>
+            <span class="data-value" id="cookieSecure">Checking...</span>
+          </div>
+          <div class="data-row">
+            <span class="data-label">Cookie: SameSite</span>
+            <span class="data-value" id="cookieSameSite">Checking...</span>
+          </div>
+        </div>
+
+        <!-- Data Panel -->
+        <div class="panel">
+          <h2>Sensitive Data</h2>
+          <p class="small" style="margin-bottom: 1rem;">Confidential user data retrieved from secure database.</p>
+          <div id="sensitiveData">
+            <div class="data-row">
+              <span class="data-label">API Key</span>
+              <span class="data-value">sk_live_51Mz...9x2</span>
+            </div>
+            <div class="data-row">
+              <span class="data-label">Last Login IP</span>
+              <span class="data-value">192.168.1.42</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Fetch Session Info
+    async function fetchSessionInfo() {
+      try {
+        const res = await fetch('/api/session-info');
+        const data = await res.json();
+
+        document.getElementById('sessionId').innerText = data.sessionId;
+        document.getElementById('sessionExpiry').innerText = Math.round(data.maxAge / 1000) + 's';
+
+        // Update Security Badges
+        const isSecure = window.location.protocol === 'https:';
+        document.getElementById('protocol').innerHTML = isSecure ?
+          '<span class="badge badge-secure">HTTPS</span>' :
+          '<span class="badge badge-insecure">HTTP</span>';
+
+        document.getElementById('systemStatus').className = isSecure ? 'badge badge-secure' : 'badge badge-insecure';
+        document.getElementById('systemStatus').innerText = isSecure ? 'Secure' : 'Vulnerable';
+
+        document.getElementById('cookieHttpOnly').innerHTML = data.cookie.httpOnly ?
+          '<span class="badge badge-secure">Yes</span>' :
+          '<span class="badge badge-insecure">No</span>';
+
+        document.getElementById('cookieSecure').innerHTML = data.cookie.secure ?
+          '<span class="badge badge-secure">Yes</span>' :
+          '<span class="badge badge-insecure">No</span>';
+
+        document.getElementById('cookieSameSite').innerHTML = data.cookie.sameSite ?
+          `<span class="badge badge-secure">${data.cookie.sameSite}</span>` :
+          '<span class="badge badge-insecure">None</span>';
+
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function regenerateSession() {
+      try {
+        const res = await fetch('/api/regenerate-session', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          Swal.fire({
+            icon: 'success',
+            title: 'Session Regenerated',
+            text: 'New Session ID assigned.',
+            timer: 1500,
+            showConfirmButton: false,
+            background: '#1e1b4b',
+            color: '#fff'
+          });
+          fetchSessionInfo();
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    fetchSessionInfo();
+  </script>
+</body>
+
+</html>

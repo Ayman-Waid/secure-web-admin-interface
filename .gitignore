@@ -1,0 +1,12 @@
+node_modules/
+.DS_Store
+npm-debug.log*
+*.pem
+*.crt
+*.key
+nmap_web_*.txt
+*.pyc
+__pycache__/
+.venv/
+
+
